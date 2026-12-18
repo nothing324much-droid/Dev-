@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidVoiceProject(data, docId) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'title',
+        'text',
+        'engine',
+        'voiceId',
+        'voiceName',
+        'language',
+        'modelId',
+        'format',
+        'durationSec',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'title',
+        'text',
+        'engine',
+        'voiceId',
+        'voiceName',
+        'language',
+        'modelId',
+        'format',
+        'durationSec',
+        'category',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.id is string && data.id == docId && isValidId(data.id)
+      && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 5000
+      && data.engine is string && data.engine in ['elevenlabs', 'gemini']
+      && data.voiceId is string && data.voiceId.size() >= 1 && data.voiceId.size() <= 64
+      && data.voiceName is string && data.voiceName.size() >= 1 && data.voiceName.size() <= 100
+      && data.language is string && data.language.size() >= 2 && data.language.size() <= 20
+      && data.modelId is string && data.modelId.size() >= 2 && data.modelId.size() <= 64
+      && data.format is string && data.format.size() >= 2 && data.format.size() <= 40
+      && (data.durationSec is int || data.durationSec is float) && data.durationSec >= 0 && data.durationSec <= 86400
+      && (!('category' in data) || (data.category is string && data.category.size() <= 40))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomVoicePreset(data, docId) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'name',
+        'description',
+        'baseVoice',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'name',
+        'description',
+        'accent',
+        'tone',
+        'style',
+        'baseVoice',
+        'createdAt'
+      ])
+      && data.id is string && data.id == docId && isValidId(data.id)
+      && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.description is string && data.description.size() >= 5 && data.description.size() <= 1000
+      && (!('accent' in data) || (data.accent is string && data.accent.size() <= 40))
+      && (!('tone' in data) || (data.tone is string && data.tone.size() <= 40))
+      && (!('style' in data) || (data.style is string && data.style.size() <= 40))
+      && data.baseVoice is string && data.baseVoice.size() >= 1 && data.baseVoice.size() <= 40
+      && data.createdAt is timestamp;
+    }
+
+    match /projects/{projectId} {
+      allow get: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidVoiceProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && isValidVoiceProject(incoming(), projectId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'text',
+            'engine',
+            'voiceId',
+            'voiceName',
+            'language',
+            'modelId',
+            'format',
+            'durationSec',
+            'category',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /voicePresets/{presetId} {
+      allow get: if isVerifiedUser() && isValidId(presetId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(presetId)
+        && isValidCustomVoicePreset(incoming(), presetId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(presetId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

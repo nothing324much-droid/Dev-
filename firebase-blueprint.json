@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "VoiceProject": {
+      "title": "VoiceProject",
+      "description": "A saved voice generation project with script text, voice configuration, and audio metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique project identifier",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the project owner",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "User-editable project title",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "text": {
+          "type": "string",
+          "description": "Narration script text",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "engine": {
+          "type": "string",
+          "description": "Speech synthesis engine used",
+          "enum": ["elevenlabs", "gemini"]
+        },
+        "voiceId": {
+          "type": "string",
+          "description": "Identifier of the selected voice",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "voiceName": {
+          "type": "string",
+          "description": "Display name of the selected voice",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "language": {
+          "type": "string",
+          "description": "BCP-47 language tag",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "modelId": {
+          "type": "string",
+          "description": "TTS model identifier",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "format": {
+          "type": "string",
+          "description": "Audio format identifier",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Audio duration in seconds"
+        },
+        "category": {
+          "type": "string",
+          "description": "Project category or script type",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "text",
+        "engine",
+        "voiceId",
+        "voiceName",
+        "language",
+        "modelId",
+        "format",
+        "durationSec",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomVoicePreset": {
+      "title": "CustomVoicePreset",
+      "description": "Saved voice design persona prompt for reuse in Voice Studio.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique preset identifier",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the preset owner",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the designed voice preset",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "description": "Voice persona description",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "accent": {
+          "type": "string",
+          "description": "Accent descriptor",
+          "maxLength": 40
+        },
+        "tone": {
+          "type": "string",
+          "description": "Tone descriptor",
+          "maxLength": 40
+        },
+        "style": {
+          "type": "string",
+          "description": "Style descriptor",
+          "maxLength": 40
+        },
+        "baseVoice": {
+          "type": "string",
+          "description": "Underlying Gemini voice persona",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "description",
+        "baseVoice",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VoiceProject" },
+      "description": "User-owned voice generation projects and scripts."
+    },
+    "/voicePresets/{presetId}": {
+      "schema": { "$ref": "#/entities/CustomVoicePreset" },
+      "description": "User-owned AI Voice Design persona presets."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Eleven Voice AI",
+  "description": "AI voice generation studio with text-to-speech, voice library, AI voice design, audio studio, Gemini writing assistant, and persistent project history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
